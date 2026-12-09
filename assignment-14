@@ -1,0 +1,428 @@
+
+#include <iostream>
+#include <vector>
+#include <queue>
+#include <stack>
+#include <climits>
+#include <algorithm>
+using namespace std;
+
+#define MAX 100
+
+// Structure to store flight information
+struct Edge {
+    int destination;
+    int cost;
+};
+
+// Graph using Adjacency List
+class AirlineSystem {
+private:
+    vector<string> airports;
+    vector<Edge> adj[MAX];
+    int n;
+
+public:
+    AirlineSystem() {
+        n = 0;
+    }
+
+    // Add Airport
+    void addAirport() {
+        if (n == MAX) {
+            cout << "Airport limit reached!\n";
+            return;
+        }
+
+        string name;
+
+        cout << "\nEnter Airport Name: ";
+        cin >> name;
+
+        for (int i = 0; i < n; i++) {
+            if (airports[i] == name) {
+                cout << "Airport already exists!\n";
+                return;
+            }
+        }
+
+        airports.push_back(name);
+        n++;
+
+        cout << "Airport added successfully!\n";
+    }
+
+    // Find Airport Index
+    int getIndex(string name) {
+        for (int i = 0; i < n; i++) {
+            if (airports[i] == name) {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+
+    // Add Flight Route
+    void addRoute() {
+        string source, destination;
+        int cost;
+
+        cout << "\nEnter Source Airport: ";
+        cin >> source;
+
+        cout << "Enter Destination Airport: ";
+        cin >> destination;
+
+        int u = getIndex(source);
+        int v = getIndex(destination);
+
+        if (u == -1 || v == -1) {
+            cout << "Airport not found!\n";
+            return;
+        }
+
+        if (u == v || costExists(u, v)) {
+            cout << "Invalid or duplicate route!\n";
+            return;
+        }
+
+        cout << "Enter Flight Cost: ";
+        cin >> cost;
+
+        if (cost <= 0) {
+            cout << "Cost must be positive!\n";
+            return;
+        }
+
+        // Undirected graph
+        adj[u].push_back({v, cost});
+        adj[v].push_back({u, cost});
+
+        cout << "Flight route added successfully!\n";
+    }
+
+    // Check existing route
+    bool costExists(int u, int v) {
+        for (auto e : adj[u]) {
+            if (e.destination == v)
+                return true;
+        }
+        return false;
+    }
+
+    // Display Airports and Routes
+    void displayGraph() {
+        cout << "\n===== AIRLINE FLIGHT NETWORK =====\n";
+
+        for (int i = 0; i < n; i++) {
+            cout << airports[i] << " -> ";
+
+            for (auto e : adj[i]) {
+                cout << airports[e.destination]
+                     << "(" << e.cost << ") ";
+            }
+
+            cout << endl;
+        }
+    }
+
+    // BFS Traversal
+    void BFS() {
+        string start;
+
+        cout << "\nEnter Starting Airport: ";
+        cin >> start;
+
+        int s = getIndex(start);
+
+        if (s == -1) {
+            cout << "Airport not found!\n";
+            return;
+        }
+
+        bool visited[MAX] = {false};
+        queue<int> q;
+
+        visited[s] = true;
+        q.push(s);
+
+        cout << "\nBFS Traversal: ";
+
+        while (!q.empty()) {
+            int u = q.front();
+            q.pop();
+
+            cout << airports[u] << " ";
+
+            for (auto e : adj[u]) {
+                int v = e.destination;
+
+                if (!visited[v]) {
+                    visited[v] = true;
+                    q.push(v);
+                }
+            }
+        }
+
+        cout << endl;
+    }
+
+    // DFS Traversal
+    void DFS() {
+        string start;
+
+        cout << "\nEnter Starting Airport: ";
+        cin >> start;
+
+        int s = getIndex(start);
+
+        if (s == -1) {
+            cout << "Airport not found!\n";
+            return;
+        }
+
+        bool visited[MAX] = {false};
+        stack<int> st;
+
+        st.push(s);
+
+        cout << "\nDFS Traversal: ";
+
+        while (!st.empty()) {
+            int u = st.top();
+            st.pop();
+
+            if (visited[u])
+                continue;
+
+            visited[u] = true;
+            cout << airports[u] << " ";
+
+            for (auto it = adj[u].rbegin();
+                 it != adj[u].rend(); it++) {
+
+                if (!visited[it->destination]) {
+                    st.push(it->destination);
+                }
+            }
+        }
+
+        cout << endl;
+    }
+
+    // Dijkstra's Shortest Path Algorithm
+    void dijkstra() {
+        string source, destination;
+
+        cout << "\nEnter Source Airport: ";
+        cin >> source;
+
+        cout << "Enter Destination Airport: ";
+        cin >> destination;
+
+        int s = getIndex(source);
+        int d = getIndex(destination);
+
+        if (s == -1 || d == -1) {
+            cout << "Airport not found!\n";
+            return;
+        }
+
+        vector<int> dist(n, INT_MAX);
+        vector<int> parent(n, -1);
+
+        priority_queue<
+            pair<int, int>,
+            vector<pair<int, int>>,
+            greater<pair<int, int>>
+        > pq;
+
+        dist[s] = 0;
+        pq.push({0, s});
+
+        while (!pq.empty()) {
+            int cost = pq.top().first;
+            int u = pq.top().second;
+            pq.pop();
+
+            if (cost > dist[u])
+                continue;
+
+            for (auto e : adj[u]) {
+                int v = e.destination;
+                int weight = e.cost;
+
+                if (dist[u] + weight < dist[v]) {
+                    dist[v] = dist[u] + weight;
+                    parent[v] = u;
+
+                    pq.push({dist[v], v});
+                }
+            }
+        }
+
+        if (dist[d] == INT_MAX) {
+            cout << "No route available!\n";
+            return;
+        }
+
+        cout << "\nShortest Flight Cost: " << dist[d];
+
+        vector<int> path;
+
+        for (int v = d; v != -1; v = parent[v]) {
+            path.push_back(v);
+        }
+
+        reverse(path.begin(), path.end());
+
+        cout << "\nShortest Route: ";
+
+        for (int i = 0; i < path.size(); i++) {
+            cout << airports[path[i]];
+
+            if (i != path.size() - 1)
+                cout << " -> ";
+        }
+
+        cout << endl;
+    }
+
+    // Prim's Minimum Spanning Tree Algorithm
+    void primMST() {
+        if (n == 0) {
+            cout << "No airports available!\n";
+            return;
+        }
+
+        vector<int> key(n, INT_MAX);
+        vector<int> parent(n, -1);
+        vector<bool> inMST(n, false);
+
+        priority_queue<
+            pair<int, int>,
+            vector<pair<int, int>>,
+            greater<pair<int, int>>
+        > pq;
+
+        key[0] = 0;
+        pq.push({0, 0});
+
+        int totalCost = 0;
+        int edgesCount = 0;
+
+        while (!pq.empty()) {
+            int u = pq.top().second;
+            pq.pop();
+
+            if (inMST[u])
+                continue;
+
+            inMST[u] = true;
+            totalCost += key[u];
+
+            for (auto e : adj[u]) {
+                int v = e.destination;
+                int weight = e.cost;
+
+                if (!inMST[v] && weight < key[v]) {
+                    key[v] = weight;
+                    parent[v] = u;
+
+                    pq.push({key[v], v});
+                }
+            }
+        }
+
+        for (int i = 0; i < n; i++) {
+            if (!inMST[i]) {
+                cout << "\nNetwork is disconnected!";
+                cout << "\nMinimum spanning tree does not exist.\n";
+                return;
+            }
+        }
+
+        cout << "\n===== MINIMUM COST FLIGHT NETWORK =====\n";
+
+        for (int i = 1; i < n; i++) {
+            cout << airports[parent[i]]
+                 << " -> "
+                 << airports[i]
+                 << " : "
+                 << key[i] << endl;
+
+            edgesCount++;
+        }
+
+        cout << "\nTotal Minimum Network Cost: "
+             << totalCost << endl;
+    }
+};
+
+// Main Function
+int main() {
+    AirlineSystem airline;
+
+    int choice;
+
+    do {
+        cout << "\n\n====================================";
+        cout << "\n AIRLINE ROUTE AND FLIGHT MANAGEMENT";
+        cout << "\n====================================";
+
+        cout << "\n1. Add Airport";
+        cout << "\n2. Add Flight Route";
+        cout << "\n3. Display Flight Network";
+        cout << "\n4. BFS Traversal";
+        cout << "\n5. DFS Traversal";
+        cout << "\n6. Shortest Route (Dijkstra)";
+        cout << "\n7. Minimum Cost Network (Prim)";
+        cout << "\n0. Exit";
+
+        cout << "\n====================================";
+        cout << "\nEnter Your Choice: ";
+        cin >> choice;
+
+        switch (choice) {
+
+            case 1:
+                airline.addAirport();
+                break;
+
+            case 2:
+                airline.addRoute();
+                break;
+
+            case 3:
+                airline.displayGraph();
+                break;
+
+            case 4:
+                airline.BFS();
+                break;
+
+            case 5:
+                airline.DFS();
+                break;
+
+            case 6:
+                airline.dijkstra();
+                break;
+
+            case 7:
+                airline.primMST();
+                break;
+
+            case 0:
+                cout << "\nThank You for Using Airline System!\n";
+                break;
+
+            default:
+                cout << "\nInvalid Choice! Try Again.\n";
+        }
+
+    } while (choice != 0);
+
+    return 0;
+}
